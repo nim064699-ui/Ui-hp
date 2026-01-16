@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultra AI Studio - Standalone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #020617; color: #f8fafc; overflow-x: hidden; }
+        .glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .gradient-ultra { background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #f472b6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn-ultra { background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); box-shadow: 0 10px 30px -10px rgba(59, 130, 246, 0.5); transition: all 0.3s ease; }
+        .btn-ultra:active { transform: scale(0.96); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        input, select, textarea { background: rgba(2, 6, 23, 0.8) !important; border: 1px solid #1e293b !important; color: white !important; border-radius: 1.25rem !important; }
+        .loader-spin { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px); transition: transform 0.3s ease; z-index: 9999; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body class="pb-12">
+
+    <div id="toast" class="toast glass px-6 py-3 rounded-full text-[10px] font-black text-white shadow-2xl uppercase border border-blue-500/30"></div>
+
+    <nav class="sticky top-0 z-50 glass px-6 py-4 flex justify-between items-center border-b border-white/5">
+        <div>
+            <h1 class="text-xl font-black gradient-ultra tracking-tighter">ULTRA AI</h1>
+            <p class="text-[8px] text-slate-500 font-bold tracking-[0.2em]">STANDALONE WEB</p>
+        </div>
+        <div id="user-display" class="text-[9px] bg-white/5 px-3 py-1.5 rounded-full text-slate-400 font-bold border border-white/5">
+            LOCAL MODE
+        </div>
+    </nav>
+
+    <main class="max-w-xl mx-auto px-4 mt-6 space-y-6">
+        
+        <!-- API KEY SECTION (Hanya muncul jika belum ada key) -->
+        <section id="key-section" class="glass p-6 rounded-[2rem] border-yellow-500/20 bg-yellow-500/5">
+            <h3 class="text-[10px] font-black text-yellow-500 uppercase mb-2">PENTING: Masukkan API Key</h3>
+            <p class="text-[9px] text-slate-400 mb-4">Dapatkan API Key gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-blue-400 underline">Google AI Studio</a> agar aplikasi bisa berfungsi.</p>
+            <input type="password" id="api-key-input" class="w-full p-3 text-xs" placeholder="Tempel API Key Anda di sini...">
+            <button onclick="saveApiKey()" class="w-full mt-3 py-3 bg-white/10 rounded-xl text-[9px] font-black uppercase">Simpan Key</button>
+        </section>
+
+        <!-- Control Studio -->
+        <section class="glass p-6 rounded-[2.5rem] space-y-6 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h2 class="text-[10px] font-black tracking-widest text-slate-400 uppercase">Studio Kreasi</h2>
+                <button onclick="resetApp()" class="text-[9px] text-red-400 font-black">RESET</button>
+            </div>
+
+            <!-- Upload Zone -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <input type="file" id="file1" accept="image/*" class="hidden" onchange="handleImage(event, 1)">
+                    <label for="file1" id="label-1" class="flex flex-col items-center justify-center aspect-square rounded-[1.5rem] border-2 border-dashed border-slate-700 bg-slate-900/50 overflow-hidden cursor-pointer">
+                        <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-width="2" stroke-linecap="round"/></svg>
+                        <span class="text-[8px] font-bold text-slate-600 mt-2 uppercase">Gbr Utama</span>
+                    </label>
+                </div>
+                <div class="space-y-2">
+                    <input type="file" id="file2" accept="image/*" class="hidden" onchange="handleImage(event, 2)">
+                    <label for="file2" id="label-2" class="flex flex-col items-center justify-center aspect-square rounded-[1.5rem] border-2 border-dashed border-slate-700 bg-slate-900/50 overflow-hidden cursor-pointer">
+                        <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-width="2" stroke-linecap="round"/></svg>
+                        <span class="text-[8px] font-bold text-slate-600 mt-2 uppercase">Ref Gaya</span>
+                    </label>
+                </div>
+            </div>
+
+            <textarea id="prompt-input" rows="3" class="w-full p-4 text-sm font-medium resize-none" placeholder="Deskripsikan gambar..."></textarea>
+
+            <div class="grid grid-cols-2 gap-4">
+                <select id="style-select" class="w-full p-3 text-xs font-bold appearance-none"></select>
+                <select id="aspect-select" class="w-full p-3 text-xs font-bold appearance-none"></select>
+            </div>
+
+            <button id="main-btn" onclick="startGeneration()" class="w-full py-5 rounded-[1.5rem] font-black text-white btn-ultra flex items-center justify-center gap-3 text-[10px] tracking-[0.2em] uppercase">
+                <span id="btn-label">GENERATE ART</span>
+                <div id="btn-spinner" class="hidden"><svg class="w-5 h-5 loader-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg></div>
+            </button>
+        </section>
+
+        <!-- Recent Results -->
+        <section class="space-y-4">
+            <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-widest px-2">Karya Saya</h3>
+            <div id="local-gallery" class="grid grid-cols-1 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- Modal Pratinjau -->
+    <div id="modal" class="fixed inset-0 bg-slate-950 z-[100] hidden flex-col">
+        <div class="p-6 flex justify-between items-center border-b border-white/5">
+            <button onclick="closeModal()" class="w-10 h-10 flex items-center justify-center glass rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <h4 class="text-[10px] font-black tracking-widest uppercase">Pratinjau HD</h4>
+            <button id="modal-download" class="w-10 h-10 flex items-center justify-center glass rounded-xl text-blue-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </button>
+        </div>
+        <div class="flex-grow flex items-center justify-center p-4">
+            <img id="modal-img" class="max-w-full max-h-full object-contain rounded-2xl" src="">
+        </div>
+    </div>
+
+    <script>
+        let state = { images: [null, null], mimes: [null, null], results: [], apiKey: localStorage.getItem('ultra_ai_key') || "" };
+
+        const styles = [
+            { id: 'real', label: 'Photorealistic', mod: '8k photography, hyper-realistic, raw photo' },
+            { id: 'anime', label: 'Anime Style', mod: 'modern anime, vibrant, clean linework' },
+            { id: '3d', label: '3D Render', mod: 'unreal engine 5, octane render, 3d render' }
+        ];
+        const ratios = ['1:1', '16:9', '9:16'];
+
+        function init() {
+            const sSelect = document.getElementById('style-select');
+            styles.forEach(s => sSelect.add(new Option(s.label, s.id)));
+            const aSelect = document.getElementById('aspect-select');
+            ratios.forEach(r => aSelect.add(new Option(r, r)));
+            
+            if (state.apiKey) document.getElementById('key-section').classList.add('hidden');
+            renderLocalGallery();
+        }
+
+        window.saveApiKey = () => {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem('ultra_ai_key', key);
+                state.apiKey = key;
+                document.getElementById('key-section').classList.add('hidden');
+                showToast("Key Tersimpan!");
+            }
+        };
+
+        window.handleImage = (e, slot) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                state.images[slot-1] = event.target.result;
+                state.mimes[slot-1] = file.type;
+                document.getElementById(`label-${slot}`).innerHTML = `<img src="${event.target.result}" class="w-full h-full object-cover">`;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.startGeneration = async () => {
+            if (!state.apiKey) { showToast("Masukkan API Key dulu!"); return; }
+            const prompt = document.getElementById('prompt-input').value.trim();
+            if (!prompt && !state.images[0]) return;
+
+            setLoading(true);
+            const style = styles.find(s => s.id === document.getElementById('style-select').value).mod;
+            const ratio = document.getElementById('aspect-select').value;
+            const fullPrompt = `${prompt}, ${style}`;
+
+            try {
+                let url = "";
+                if (state.images[0]) {
+                    // Gemini Flash (Image-to-Image)
+                    const api = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${state.apiKey}`;
+                    const parts = [{ text: `Transform: ${fullPrompt}` }];
+                    state.images.forEach((img, i) => { if(img) parts.push({ inlineData: { mimeType: state.mimes[i], data: img.split(',')[1] } })});
+                    
+                    const res = await fetch(api, { method: 'POST', body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ['IMAGE'] } })});
+                    const data = await res.json();
+                    const b64 = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                    url = await proUpscale(`data:image/png;base64,${b64}`, ratio);
+                } else {
+                    // Imagen 4 (Text-to-Image)
+                    const api = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${state.apiKey}`;
+                    const res = await fetch(api, { method: 'POST', body: JSON.stringify({ instances: { prompt: fullPrompt } })});
+                    const data = await res.json();
+                    const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+                    url = await proUpscale(`data:image/png;base64,${b64}`, ratio);
+                }
+
+                state.results.unshift({ url, prompt });
+                renderLocalGallery();
+                showToast("Berhasil!");
+            } catch (e) {
+                showToast("Error! Cek API Key Anda.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        async function proUpscale(b64, ratioStr) {
+            return new Promise(res => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const [rx, ry] = ratioStr.split(':').map(Number);
+                    canvas.width = 1024 * (rx/ry); canvas.height = 1024;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    res(canvas.toDataURL('image/jpeg', 0.9));
+                };
+                img.src = b64;
+            });
+        }
+
+        function setLoading(val) {
+            document.getElementById('main-btn').disabled = val;
+            document.getElementById('btn-spinner').classList.toggle('hidden', !val);
+            document.getElementById('btn-label').innerText = val ? "PROSES..." : "GENERATE ART";
+        }
+
+        function renderLocalGallery() {
+            const container = document.getElementById('local-gallery');
+            container.innerHTML = '';
+            state.results.forEach(res => {
+                const d = document.createElement('div');
+                d.className = "glass p-4 rounded-[2rem]";
+                d.innerHTML = `<img src="${res.url}" class="w-full rounded-2xl" onclick="openModal('${res.url}')"><p class="text-[9px] text-slate-500 mt-2 italic">${res.prompt}</p>`;
+                container.appendChild(d);
+            });
+        }
+
+        window.openModal = (url) => {
+            document.getElementById('modal-img').src = url;
+            document.getElementById('modal-download').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = 'art.jpg'; a.click(); };
+            document.getElementById('modal-container');
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        };
+
+        window.closeModal = () => document.getElementById('modal').classList.replace('flex', 'hidden');
+        window.resetApp = () => location.reload();
+        function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+        init();
+    </script>
+</body>
+</html>
+
